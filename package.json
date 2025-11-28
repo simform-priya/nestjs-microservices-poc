@@ -1,0 +1,17 @@
+{
+  "name": "nestjs-microservices-poc",
+  "version": "1.0.0",
+  "description": "NestJS Microservices POC with API Gateway pattern",
+  "scripts": {
+    "install:all": "npm install && cd api-gateway && npm install && cd ../user-service && npm install && cd ../product-service && npm install && cd ../order-service && npm install",
+    "dev:gateway": "cd api-gateway && npm run start:dev",
+    "dev:user": "cd user-service && npm run start:dev",
+    "dev:product": "cd product-service && npm run start:dev",
+    "dev:order": "cd order-service && npm run start:dev",
+    "docker:up": "docker-compose up --build",
+    "docker:down": "docker-compose down"
+  },
+  "keywords": ["nestjs", "microservices", "api-gateway", "nodejs"],
+  "author": "",
+  "license": "MIT"
+}

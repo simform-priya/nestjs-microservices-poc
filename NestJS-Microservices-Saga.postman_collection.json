@@ -1,0 +1,354 @@
+{
+  "info": {
+    "name": "NestJS Microservices - Saga Pattern Demo",
+    "description": "Complete testing suite for microservices with automatic rollback using Saga Pattern",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "12345"
+  },
+  "item": [
+    {
+      "name": "📋 Setup - View Data",
+      "item": [
+        {
+          "name": "Get All Users",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3000/api/users",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3000",
+              "path": ["api", "users"]
+            },
+            "description": "View all available users in the system.\n\nExpected: 2 users (John Doe and Jane Smith)"
+          },
+          "response": []
+        },
+        {
+          "name": "Get User by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3000/api/users/1",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3000",
+              "path": ["api", "users", "1"]
+            },
+            "description": "Get specific user details by ID"
+          },
+          "response": []
+        },
+        {
+          "name": "Get All Products",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3000/api/products",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3000",
+              "path": ["api", "products"]
+            },
+            "description": "View all products and their stock levels.\n\nExpected: 3 products (Laptop: 50, Mouse: 100, Keyboard: 75)"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Product by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3000/api/products/1",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3000",
+              "path": ["api", "products", "1"]
+            },
+            "description": "Get specific product with current stock level.\n\nUse this to verify stock changes after orders."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "✅ Success Scenarios",
+      "item": [
+        {
+          "name": "Create Order - Success (2 Laptops)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": 1,\n  \"productId\": 1,\n  \"quantity\": 2\n}"
+            },
+            "url": {
+              "raw": "http://localhost:3000/api/orders",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3000",
+              "path": ["api", "orders"]
+            },
+            "description": "✅ SUCCESS SCENARIO\n\nThis will:\n1. Validate user exists (John Doe)\n2. Reserve 2 laptops from stock (50 → 48)\n3. Create confirmed order\n4. Return success with order details\n\nExpected: { success: true, order: {...} }"
+          },
+          "response": []
+        },
+        {
+          "name": "Create Order - Success (5 Mice)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": 2,\n  \"productId\": 2,\n  \"quantity\": 5\n}"
+            },
+            "url": {
+              "raw": "http://localhost:3000/api/orders",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3000",
+              "path": ["api", "orders"]
+            },
+            "description": "✅ SUCCESS SCENARIO\n\nOrdering mice for Jane Smith.\nStock: 100 → 95"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "❌ Rollback Scenarios",
+      "item": [
+        {
+          "name": "Create Order - User Not Found",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": 999,\n  \"productId\": 1,\n  \"quantity\": 2\n}"
+            },
+            "url": {
+              "raw": "http://localhost:3000/api/orders",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3000",
+              "path": ["api", "orders"]
+            },
+            "description": "❌ ROLLBACK TEST 1: Invalid User\n\nSaga Flow:\n1. ❌ User 999 not found - FAIL at Step 1\n2. 🔄 No compensation needed (no changes made)\n\nExpected: { success: false, error: 'User not found', compensated: true }\n\nVerify: No order created, stock unchanged"
+          },
+          "response": []
+        },
+        {
+          "name": "Create Order - Insufficient Stock",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": 1,\n  \"productId\": 1,\n  \"quantity\": 1000\n}"
+            },
+            "url": {
+              "raw": "http://localhost:3000/api/orders",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3000",
+              "path": ["api", "orders"]
+            },
+            "description": "❌ ROLLBACK TEST 2: Insufficient Stock\n\nSaga Flow:\n1. ✅ User validated\n2. ❌ Need 1000, have ~48 - FAIL at Step 2\n3. 🔄 Compensate Step 1 (no action needed)\n\nExpected: { success: false, error: 'Insufficient stock', compensated: true }\n\nVerify: No order created, stock unchanged"
+          },
+          "response": []
+        },
+        {
+          "name": "Create Order - Product Not Found",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": 1,\n  \"productId\": 999,\n  \"quantity\": 2\n}"
+            },
+            "url": {
+              "raw": "http://localhost:3000/api/orders",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3000",
+              "path": ["api", "orders"]
+            },
+            "description": "❌ ROLLBACK TEST 3: Invalid Product\n\nSaga Flow:\n1. ✅ User validated\n2. ❌ Product 999 not found - FAIL at Step 2\n3. 🔄 Compensate Step 1 (no action needed)\n\nExpected: { success: false, error: 'Product not found', compensated: true }\n\nVerify: No order created"
+          },
+          "response": []
+        },
+        {
+          "name": "Create Order - Zero Quantity",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": 1,\n  \"productId\": 1,\n  \"quantity\": 0\n}"
+            },
+            "url": {
+              "raw": "http://localhost:3000/api/orders",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3000",
+              "path": ["api", "orders"]
+            },
+            "description": "❌ EDGE CASE: Zero quantity order\n\nThis tests handling of invalid quantity values."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "📊 View Results",
+      "item": [
+        {
+          "name": "Get All Orders",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3000/api/orders",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3000",
+              "path": ["api", "orders"]
+            },
+            "description": "View all successfully created orders.\n\n⚠️ Note: Only successful orders appear here. Failed orders (due to rollback) are NOT stored."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Order by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3000/api/orders/1",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3000",
+              "path": ["api", "orders", "1"]
+            },
+            "description": "Get specific order details by ID"
+          },
+          "response": []
+        },
+        {
+          "name": "Verify Product Stock After Orders",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3000/api/products/1",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3000",
+              "path": ["api", "products", "1"]
+            },
+            "description": "Check Laptop stock after creating orders.\n\nOriginal: 50\nAfter 2 unit order: 48\nAfter failed 1000 unit order: Still 48 (rolled back!)"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "🎯 Create Test Data",
+      "item": [
+        {
+          "name": "Create New User",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Alice Johnson\",\n  \"email\": \"alice@example.com\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:3000/api/users",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3000",
+              "path": ["api", "users"]
+            },
+            "description": "Create a new user for testing"
+          },
+          "response": []
+        },
+        {
+          "name": "Create New Product",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Monitor\",\n  \"price\": 299.99,\n  \"stock\": 30\n}"
+            },
+            "url": {
+              "raw": "http://localhost:3000/api/products",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3000",
+              "path": ["api", "products"]
+            },
+            "description": "Create a new product for testing"
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000/api",
+      "type": "string"
+    }
+  ]
+}
